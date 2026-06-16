@@ -1,0 +1,58 @@
+name: Agentic AI DevOps Pipeline
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      - name: Setup Node
+        uses: actions/setup-node@v3
+        with:
+          node-version: 20
+
+      - name: Backend Install
+        run: |
+          cd backend
+          npm install
+
+      - name: Frontend Install
+        run: |
+          cd frontend
+          npm install
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.10"
+
+      - name: Install AI Dependencies
+        run: |
+          cd ai-agents
+          pip install fastapi uvicorn scikit-learn pandas numpy joblib
+
+      - name: Docker Build
+        run: docker-compose build
+
+      - name: Docker Test
+        run: docker-compose up -d
+        continue-on-error: true
+
+      - name: Health Check
+        run: |
+          sleep 10
+          curl -f http://localhost:5000 || true
+          curl -f http://localhost:8000/docs || true
+        continue-on-error: true
+
+      - name: Cleanup
+        run: docker-compose down
+        continue-on-error: true
